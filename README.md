@@ -49,6 +49,7 @@ Robot Framework
 - 實際執行 External 模式時，本機需要可用的 `ipmitool`，並能透過網路連線至 BMC。
 - 環境變數 `ROBOT_REPO`：外部測試資源庫的根目錄。
 - 環境變數 `BMC_TEST_IP`：BMC 位址。`romulus_vars.py` 載入時會直接讀取。
+- 環境變數 `BMC_TEST_PASSWORD`：BMC 密碼。`romulus_vars.py` 載入時會直接讀取，dry-run 也需要設定。
 
 本目錄目前沒有依賴清單或安裝腳本；外部資源庫的依賴需依其說明安裝。
 
