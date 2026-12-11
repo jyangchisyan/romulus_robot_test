@@ -1,0 +1,448 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<robot generator="Robot 7.2.2 (Python 3.13.9 on darwin)" generated="2026-12-07T22:19:55.190379" rpa="false" schemaversion="5">
+<suite id="s1" name="Romulus Vbat" source="/Users/samueljiang/workspace/romulus_robot_test/romulus_vbat.robot">
+<test id="s1-t1" name="Romulus VBAT Is Readable Via IPMI" line="5">
+<kw name="Run IPMI Standard Command" owner="ipmi_client">
+<if>
+<branch type="IF" condition="'${IPMI_COMMAND}' == 'External'">
+<kw name="Run External IPMI Standard Command" owner="ipmi_client">
+<kw name="Process Ipmi User Options" owner="ipmi_client">
+<var>${command_string}</var>
+<arg>${command}</arg>
+<doc>Return the buffer with any ipmi_user_options prepended.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.550903" elapsed="0.000047"/>
+</kw>
+<kw name="Create Ipmi Ext Command String" owner="ipmi_client">
+<var>${ipmi_cmd}</var>
+<arg>${command_string}</arg>
+<arg>&amp;{options}</arg>
+<doc>Create and return an IPMI external command string which is fit to be run
+from a bash command line.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.551159" elapsed="0.000039"/>
+</kw>
+<kw name="Qprint Issuing" owner="gen_print">
+<arg>${ipmi_cmd}</arg>
+<status status="NOT RUN" start="2026-12-07T22:19:57.551328" elapsed="0.000030"/>
+</kw>
+<kw name="Run And Return Rc And Output" owner="OperatingSystem">
+<var>${rc}</var>
+<var>${output}</var>
+<arg>${ipmi_cmd}</arg>
+<doc>Runs the given command in the system and returns the RC and output.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.551485" elapsed="0.000030"/>
+</kw>
+<kw name="Split String" owner="String">
+<var>${lines}</var>
+<arg>${output}</arg>
+<arg>\n</arg>
+<doc>Splits the ``string`` using ``separator`` as a delimiter string.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.551632" elapsed="0.000038"/>
+</kw>
+<kw name="Create List" owner="BuiltIn">
+<var>${filtered}</var>
+<doc>Returns a list containing given items.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.551781" elapsed="0.000029"/>
+</kw>
+<kw name="Create List" owner="BuiltIn">
+<var>${ignore_list}</var>
+<arg>IANA PEN registry open failed</arg>
+<doc>Returns a list containing given items.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.551912" elapsed="0.000022"/>
+</kw>
+<for flavor="IN">
+<iter>
+<kw name="Strip String" owner="String">
+<var>${line}</var>
+<arg>${line}</arg>
+<doc>Remove leading and/or trailing whitespaces from the given string.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.552218" elapsed="0.000033"/>
+</kw>
+<if>
+<branch type="IF" condition="not $line">
+<continue>
+<status status="PASS" start="2026-12-07T22:19:57.552334" elapsed="0.000014"/>
+</continue>
+<status status="PASS" start="2026-12-07T22:19:57.552303" elapsed="0.000066"/>
+</branch>
+<status status="PASS" start="2026-12-07T22:19:57.552290" elapsed="0.000097"/>
+</if>
+<kw name="Set Variable" owner="BuiltIn">
+<var>${should_filter}</var>
+<arg>${False}</arg>
+<doc>Returns the given values which can then be assigned to a variables.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.552502" elapsed="0.000028"/>
+</kw>
+<for flavor="IN">
+<iter>
+<if>
+<branch type="IF" condition="&quot;${pattern}&quot; in &quot;${line}&quot;">
+<kw name="Set Variable" owner="BuiltIn">
+<var>${should_filter}</var>
+<arg>${True}</arg>
+<doc>Returns the given values which can then be assigned to a variables.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.552763" elapsed="0.000025"/>
+</kw>
+<break>
+<status status="PASS" start="2026-12-07T22:19:57.552815" elapsed="0.000016"/>
+</break>
+<status status="PASS" start="2026-12-07T22:19:57.552657" elapsed="0.000191"/>
+</branch>
+<status status="PASS" start="2026-12-07T22:19:57.552648" elapsed="0.000216"/>
+</if>
+<var name="${pattern}"/>
+<status status="PASS" start="2026-12-07T22:19:57.552625" elapsed="0.000255"/>
+</iter>
+<var>${pattern}</var>
+<value>@{ignore_list}</value>
+<status status="PASS" start="2026-12-07T22:19:57.552563" elapsed="0.000336"/>
+</for>
+<if>
+<branch type="IF" condition="not ${should_filter}">
+<kw name="Append To List" owner="Collections">
+<arg>${filtered}</arg>
+<arg>${line}</arg>
+<doc>Adds ``values`` to the end of ``list``.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.553054" elapsed="0.000037"/>
+</kw>
+<status status="PASS" start="2026-12-07T22:19:57.552941" elapsed="0.000173"/>
+</branch>
+<status status="PASS" start="2026-12-07T22:19:57.552931" elapsed="0.000197"/>
+</if>
+<var name="${line}"/>
+<status status="PASS" start="2026-12-07T22:19:57.552113" elapsed="0.001029"/>
+</iter>
+<var>${line}</var>
+<value>@{lines}</value>
+<status status="PASS" start="2026-12-07T22:19:57.551984" elapsed="0.001175"/>
+</for>
+<kw name="Catenate" owner="BuiltIn">
+<var>${output}</var>
+<arg>SEPARATOR=\n</arg>
+<arg>@{filtered}</arg>
+<doc>Catenates the given items together and returns the resulted string.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.553268" elapsed="0.000044"/>
+</kw>
+<kw name="Strip String" owner="String">
+<var>${output}</var>
+<arg>${output}</arg>
+<doc>Remove leading and/or trailing whitespaces from the given string.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.553423" elapsed="0.000029"/>
+</kw>
+<if>
+<branch type="IF" condition="${fail_on_err} == ${0}">
+<return>
+<value>${output}</value>
+<status status="PASS" start="2026-12-07T22:19:57.553533" elapsed="0.000013"/>
+</return>
+<status status="PASS" start="2026-12-07T22:19:57.553495" elapsed="0.000072"/>
+</branch>
+<status status="PASS" start="2026-12-07T22:19:57.553485" elapsed="0.000095"/>
+</if>
+<kw name="Should Be Equal" owner="BuiltIn">
+<arg>${rc}</arg>
+<arg>${expected_rc}</arg>
+<arg>msg=${output}</arg>
+<doc>Fails if the given objects are unequal.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.553691" elapsed="0.000064"/>
+</kw>
+<return>
+<value>${output}</value>
+<status status="PASS" start="2026-12-07T22:19:57.553782" elapsed="0.000009"/>
+</return>
+<var>${resp}</var>
+<arg>${command}</arg>
+<arg>${fail_on_err}</arg>
+<arg>${expected_rc}</arg>
+<arg>&amp;{options}</arg>
+<doc>Run the external IPMI standard command.</doc>
+<status status="PASS" start="2026-12-07T22:19:57.549658" elapsed="0.004159"/>
+</kw>
+<status status="PASS" start="2026-12-07T22:19:57.549332" elapsed="0.004510"/>
+</branch>
+<branch type="ELSE IF" condition="'${IPMI_COMMAND}' == 'Inband'">
+<kw name="Run Inband IPMI Standard Command" owner="ipmi_client">
+<if>
+<branch type="IF" condition="${login_host} == ${1}">
+<kw name="Login To OS Host" owner="utils">
+<kw name="Redfish Power On" owner="boot_utils">
+<kw name="Catenate" owner="BuiltIn">
+<var>${cmd_buf}</var>
+<arg>OBMC Boot Test \ loc_boot_stack=Redfish Power On</arg>
+<arg>\ loc_stack_mode=${stack_mode} \ loc_quiet=${quiet}</arg>
+<doc>Catenates the given items together and returns the resulted string.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.554533" elapsed="0.000043"/>
+</kw>
+<kw name="Run Key U" owner="gen_robot_keyword">
+<arg>${cmd_buf}</arg>
+<doc>Run keyword unconditionally (i.e. without regard to global test_mode setting).</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.554685" elapsed="0.000030"/>
+</kw>
+<arg>stack_mode=skip</arg>
+<arg>quiet=1</arg>
+<doc>Do "Redfish Power On" boot test.</doc>
+<status status="PASS" start="2026-12-07T22:19:57.554373" elapsed="0.000366"/>
+</kw>
+<kw name="Open Connection" owner="SSHLibrary">
+<arg>${os_host}</arg>
+<doc>Opens a new SSH connection to the given ``host`` and ``port``.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.554860" elapsed="0.000040"/>
+</kw>
+<kw name="Login" owner="SSHLibrary">
+<var>${resp}</var>
+<arg>${os_username}</arg>
+<arg>${os_password}</arg>
+<doc>Logs into the SSH server with the given ``username`` and ``password``.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.554996" elapsed="0.000036"/>
+</kw>
+<return>
+<value>${resp}</value>
+<status status="PASS" start="2026-12-07T22:19:57.555055" elapsed="0.000008"/>
+</return>
+<arg>${os_host}</arg>
+<arg>${os_username}</arg>
+<arg>${os_password}</arg>
+<doc>Login to OS Host and return the Login response code.</doc>
+<status status="PASS" start="2026-12-07T22:19:57.554208" elapsed="0.000875"/>
+</kw>
+<status status="PASS" start="2026-12-07T22:19:57.554105" elapsed="0.000996"/>
+</branch>
+<status status="PASS" start="2026-12-07T22:19:57.554096" elapsed="0.001102"/>
+</if>
+<kw name="Check If IPMI Tool Exist" owner="ipmi_client">
+<kw name="Execute Command" owner="SSHLibrary">
+<var>${output}</var>
+<arg>which ipmitool</arg>
+<doc>Executes ``command`` on the remote machine and returns its outputs.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.555479" elapsed="0.000031"/>
+</kw>
+<kw name="Should Not Be Empty" owner="BuiltIn">
+<arg>${output}</arg>
+<arg>msg=ipmitool not installed.</arg>
+<doc>Verifies that the given item is not empty.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.555615" elapsed="0.000083"/>
+</kw>
+<doc>Check if IPMI Tool installed or not.</doc>
+<status status="PASS" start="2026-12-07T22:19:57.555309" elapsed="0.000414"/>
+</kw>
+<kw name="Catenate" owner="BuiltIn">
+<var>${ipmi_cmd}</var>
+<arg>${IPMI_INBAND_CMD}</arg>
+<arg>${command}</arg>
+<doc>Catenates the given items together and returns the resulted string.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.555811" elapsed="0.000025"/>
+</kw>
+<kw name="Qprint Issuing" owner="gen_print">
+<arg>${ipmi_cmd}</arg>
+<status status="NOT RUN" start="2026-12-07T22:19:57.555933" elapsed="0.000023"/>
+</kw>
+<kw name="Execute Command" owner="SSHLibrary">
+<var>${stdout}</var>
+<var>${stderr}</var>
+<arg>${ipmi_cmd}</arg>
+<arg>return_stderr=True</arg>
+<doc>Executes ``command`` on the remote machine and returns its outputs.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.556061" elapsed="0.000064"/>
+</kw>
+<if>
+<branch type="IF" condition="${fail_on_err} == ${0}">
+<return>
+<value>${stderr}</value>
+<status status="PASS" start="2026-12-07T22:19:57.556186" elapsed="0.000007"/>
+</return>
+<status status="PASS" start="2026-12-07T22:19:57.556167" elapsed="0.000041"/>
+</branch>
+<status status="PASS" start="2026-12-07T22:19:57.556158" elapsed="0.000062"/>
+</if>
+<kw name="Should Be Empty" owner="BuiltIn">
+<arg>${stderr}</arg>
+<arg>msg=${stdout}</arg>
+<doc>Verifies that the given item is empty.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.556311" elapsed="0.000045"/>
+</kw>
+<return>
+<value>${stdout}</value>
+<status status="PASS" start="2026-12-07T22:19:57.556378" elapsed="0.000007"/>
+</return>
+<var>${resp}</var>
+<arg>${command}</arg>
+<arg>${fail_on_err}</arg>
+<doc>Run the standard IPMI command in-band.</doc>
+<status status="PASS" start="2026-12-07T22:19:57.553994" elapsed="0.002408"/>
+</kw>
+<status status="PASS" start="2026-12-07T22:19:57.553855" elapsed="0.002566"/>
+</branch>
+<branch type="ELSE IF" condition="'${IPMI_COMMAND}' == 'Dbus'">
+<kw name="Run Dbus IPMI Standard Command" owner="ipmi_client">
+<kw name="Copy ipmitool" owner="ipmi_client">
+<kw name="Catenate" owner="BuiltIn">
+<var>${ipmitool_error}</var>
+<arg>The ipmitool program could not be found in the tools directory.</arg>
+<arg>It is not part of the automation code by default. You must manually copy or link the correct openbmc</arg>
+<arg>version of the tool in to the tools directory in order to run this test suite.</arg>
+<doc>Catenates the given items together and returns the resulted string.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.556865" elapsed="0.000027"/>
+</kw>
+<kw name="Bmc Execute Command" owner="bmc_ssh_utils">
+<var>${response}</var>
+<var>${stderr}</var>
+<var>${rc}</var>
+<arg>which ipmitool</arg>
+<arg>ignore_err=${1}</arg>
+<doc>Run the given command in an BMC SSH session and return the stdout, stderr and the return code.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.557008" elapsed="0.000045"/>
+</kw>
+<kw name="Get Regexp Matches" owner="String">
+<var>${installed}</var>
+<arg>${response}</arg>
+<arg>ipmitool</arg>
+<doc>Returns a list of all non-overlapping matches in the given string.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.557162" elapsed="0.000034"/>
+</kw>
+<if>
+<branch type="IF" condition="${installed} == ['ipmitool']">
+<kw name="Set Suite Variable" owner="BuiltIn">
+<arg>${IPMITOOL_PATH}</arg>
+<arg>${response}</arg>
+<doc>Makes a variable available everywhere within the scope of the current suite.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.557351" elapsed="0.000035"/>
+</kw>
+<kw name="Open Connection" owner="SSHLibrary">
+<arg>${OPENBMC_HOST}</arg>
+<doc>Opens a new SSH connection to the given ``host`` and ``port``.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.557478" elapsed="0.000031"/>
+</kw>
+<kw name="Login" owner="SSHLibrary">
+<arg>${OPENBMC_USERNAME}</arg>
+<arg>${OPENBMC_PASSWORD}</arg>
+<doc>Logs into the SSH server with the given ``username`` and ``password``.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.557593" elapsed="0.000036"/>
+</kw>
+<return>
+<status status="PASS" start="2026-12-07T22:19:57.557653" elapsed="0.000008"/>
+</return>
+<status status="PASS" start="2026-12-07T22:19:57.557237" elapsed="0.000437"/>
+</branch>
+<status status="PASS" start="2026-12-07T22:19:57.557229" elapsed="0.000457"/>
+</if>
+<kw name="File Should Exist" owner="OperatingSystem">
+<arg>tools/ipmitool</arg>
+<arg>msg=${ipmitool_error}</arg>
+<doc>Fails unless the given ``path`` points to an existing file.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.557766" elapsed="0.000044"/>
+</kw>
+<kw name="Import Library" owner="BuiltIn">
+<arg>SCPLibrary</arg>
+<arg>AS</arg>
+<arg>scp</arg>
+<doc>Imports a library with the given name and optional arguments.</doc>
+<status status="PASS" start="2026-12-07T22:19:57.557919" elapsed="0.000330"/>
+</kw>
+<kw name="Open Connection" owner="scp">
+<arg>${OPENBMC_HOST}</arg>
+<arg>username=${OPENBMC_USERNAME}</arg>
+<arg>password=${OPENBMC_PASSWORD}</arg>
+<doc>Opens a new SCP connection to the given host.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.558340" elapsed="0.000065"/>
+</kw>
+<kw name="Put File" owner="scp">
+<arg>tools/ipmitool</arg>
+<arg>/tmp</arg>
+<doc>Uploads a file to the remote machine from the local machine.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.558500" elapsed="0.000026"/>
+</kw>
+<kw name="Open Connection" owner="SSHLibrary">
+<arg>${OPENBMC_HOST}</arg>
+<doc>Opens a new SSH connection to the given ``host`` and ``port``.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.558610" elapsed="0.000029"/>
+</kw>
+<kw name="Login" owner="SSHLibrary">
+<arg>${OPENBMC_USERNAME}</arg>
+<arg>${OPENBMC_PASSWORD}</arg>
+<doc>Logs into the SSH server with the given ``username`` and ``password``.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.558720" elapsed="0.000033"/>
+</kw>
+<kw name="Execute Command" owner="SSHLibrary">
+<arg>chmod +x ${IPMITOOL_PATH}</arg>
+<doc>Executes ``command`` on the remote machine and returns its outputs.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.558853" elapsed="0.000029"/>
+</kw>
+<doc>Copy the ipmitool to the BMC.</doc>
+<status status="PASS" start="2026-12-07T22:19:57.556728" elapsed="0.002175"/>
+</kw>
+<kw name="Execute Command" owner="SSHLibrary">
+<var>${stdout}</var>
+<var>${stderr}</var>
+<var>${output}</var>
+<arg>${IPMITOOL_PATH} -I dbus ${command}</arg>
+<arg>return_stdout=True</arg>
+<arg>return_stderr= True</arg>
+<arg>return_rc=True</arg>
+<doc>Executes ``command`` on the remote machine and returns its outputs.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.559003" elapsed="0.000065"/>
+</kw>
+<kw name="Should Be Equal" owner="BuiltIn">
+<arg>${output}</arg>
+<arg>${0}</arg>
+<arg>msg=${stderr}</arg>
+<doc>Fails if the given objects are unequal.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.559185" elapsed="0.000049"/>
+</kw>
+<return>
+<value>${stdout}</value>
+<status status="PASS" start="2026-12-07T22:19:57.559259" elapsed="0.000009"/>
+</return>
+<var>${resp}</var>
+<arg>${command}</arg>
+<doc>Run the standard IPMI command through dbus.</doc>
+<status status="PASS" start="2026-12-07T22:19:57.556535" elapsed="0.002753"/>
+</kw>
+<status status="PASS" start="2026-12-07T22:19:57.556434" elapsed="0.002870"/>
+</branch>
+<branch type="ELSE">
+<kw name="Fail" owner="BuiltIn">
+<arg>msg=Invalid IPMI Command type provided : ${IPMI_COMMAND}</arg>
+<doc>Fails the test with the given message and optionally alters its tags.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.559410" elapsed="0.000043"/>
+</kw>
+<status status="PASS" start="2026-12-07T22:19:57.559317" elapsed="0.000192"/>
+</branch>
+<status status="PASS" start="2026-12-07T22:19:57.549301" elapsed="0.010222"/>
+</if>
+<return>
+<value>${resp}</value>
+<status status="PASS" start="2026-12-07T22:19:57.559542" elapsed="0.000008"/>
+</return>
+<var>${out}</var>
+<arg>sensor get vbat</arg>
+<doc>Run the standard IPMI command.</doc>
+<status status="PASS" start="2026-12-07T22:19:57.549082" elapsed="0.010487"/>
+</kw>
+<kw name="Should Match Regexp" owner="BuiltIn">
+<arg>${out}</arg>
+<arg>(?im)^Sensor ID[^:]*:\\s*vbat\\b</arg>
+<doc>Fails if ``string`` does not match ``pattern`` as a regular expression.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.559711" elapsed="0.000034"/>
+</kw>
+<kw name="Should Match Regexp" owner="BuiltIn">
+<arg>${out}</arg>
+<arg>(?im)^Sensor Reading[^:]*:\\s*[0-9.]+[^\\n]*Volts</arg>
+<doc>Fails if ``string`` does not match ``pattern`` as a regular expression.</doc>
+<status status="NOT RUN" start="2026-12-07T22:19:57.559872" elapsed="0.000036"/>
+</kw>
+<status status="PASS" start="2026-12-07T22:19:57.547648" elapsed="0.012344"/>
+</test>
+<status status="PASS" start="2026-12-07T22:19:55.194665" elapsed="2.365603"/>
+</suite>
+<statistics>
+<total>
+<stat pass="1" fail="0" skip="0">All Tests</stat>
+</total>
+<tag>
+</tag>
+<suite>
+<stat name="Romulus Vbat" id="s1" pass="1" fail="0" skip="0">Romulus Vbat</stat>
+</suite>
+</statistics>
+<errors>
+</errors>
+</robot>
