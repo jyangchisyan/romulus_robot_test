@@ -9,6 +9,7 @@ romulus_robot_test/
 ├── README.md
 ├── romulus_vars.py           # BMC 連線與認證設定
 ├── romulus_vbat.robot        # VBAT 測試案例
+├── romulus_fan.robot         # 風扇 D-Bus sensor 測試案例（SSH + busctl）
 ├── output.xml               # 根目錄的舊測試結果
 ├── log.html / report.html    # 舊測試詳細紀錄與摘要報告
 └── results/robot-dryrun/      # 較新的 dry-run 結果
@@ -47,7 +48,7 @@ Robot Framework
 - 外部測試資源庫，必須包含 `lib/ipmi_client.robot`，以及該資源所需的 Python 套件與其他資源。
 - 實際執行 External 模式時，本機需要可用的 `ipmitool`，並能透過網路連線至 BMC。
 - 環境變數 `ROBOT_REPO`：外部測試資源庫的根目錄。
-- 環境變數 `BMC_TEST_PASSWORD`：BMC 密碼。`romulus_vars.py` 載入時會直接讀取，dry-run 也需要設定。
+- 環境變數 `BMC_TEST_IP`：BMC 位址。`romulus_vars.py` 載入時會直接讀取。
 
 本目錄目前沒有依賴清單或安裝腳本；外部資源庫的依賴需依其說明安裝。
 
@@ -55,7 +56,7 @@ Robot Framework
 
 | 設定 | 值 |
 | --- | --- |
-| `OPENBMC_HOST` | `192.168.1.119` |
+| `OPENBMC_HOST` | 由 `BMC_TEST_IP` 取得 |
 | `IPMI_COMMAND` | `External` |
 | `IPMI_PORT` | `623` |
 | `IPMI_CIPHER_LEVEL` | `17` |
@@ -87,6 +88,22 @@ python -m robot \
   romulus_vbat.robot
 ```
 
+### 風扇 sensor suite
+
+`romulus_fan.robot` 透過 SSH 在 BMC 上執行 `busctl`，檢查 `/xyz/openbmc_project/sensors/fan_tach/` 下的 fan0–fan2：
+D-Bus 上必須存在、單位為 RPMS、`Functional` 為 true、讀值不可為負數。IPMI 的 sensor 表沒有定義風扇，所以這支 suite 不走 IPMI。
+phosphor-hwmon 讀取失敗時會把負的 errno（例如 `-110` = ETIMEDOUT）寫進 Value，這支 suite 會把這種情況判為失敗。
+
+需要 `BMC_TEST_IP`，並多加 `--pythonpath "$ROBOT_REPO/lib"`（`bmc_ssh_utils.py` 需要它）；本機需安裝 `robotframework-sshlibrary`：
+
+```sh
+python -m robot \
+  --pythonpath "$ROBOT_REPO" \
+  --pythonpath "$ROBOT_REPO/lib" \
+  --variablefile romulus_vars.py \
+  --outputdir results/fan-run \
+  romulus_fan.robot
+```
 執行後可開啟輸出目錄中的 `report.html` 查看摘要，或開啟 `log.html` 查看詳細步驟。
 
 ## 既有驗證結果

@@ -1,6 +1,6 @@
 import os
 
-OPENBMC_HOST = "192.168.1.119"
+OPENBMC_HOST = os.environ["BMC_TEST_IP"]
 IPMI_COMMAND = "External"
 IPMI_PORT = 623
 IPMI_CIPHER_LEVEL = 17
