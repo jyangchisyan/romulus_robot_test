@@ -3,9 +3,11 @@ Documentation     Romulus fan tach sensors，透過 SSH 在 BMC 上用 busctl �
 ...               IPMI 的 sensor 表沒有定義風扇，所以這裡直接檢查 D-Bus。
 ...               phosphor-hwmon 讀取失敗時會把負的 errno（例如 -110 = ETIMEDOUT）
 ...               寫進 Value，且 Functional 仍為 true，因此需要明確檢查數值。
+...               不使用 bmc_ssh_utils：其 func_timer 在 macOS 會呼叫 GNU ps
+...               （ps --no-headers），導致 SSH 指令尚未回傳就失敗。
 Library           String
 Library           SSHLibrary
-Library           bmc_ssh_utils.py
+Suite Setup       Connect To BMC
 Suite Teardown    Close All Connections
 Test Timeout      2 minutes
 
@@ -17,6 +19,7 @@ ${VALUE_IFACE}        xyz.openbmc_project.Sensor.Value
 ${OPSTATUS_IFACE}     xyz.openbmc_project.State.Decorator.OperationalStatus
 # busctl 單次呼叫上限（秒）；風扇讀取卡住時讓 busctl 自己放棄，而不是整支測試掛住。
 ${BUSCTL_TIMEOUT}     15
+${SSH_CMD_TIMEOUT}    25 seconds
 
 *** Test Cases ***
 Fan Tach Sensors Are Present On D-Bus
@@ -35,6 +38,19 @@ Fan Tach Sensor Reading Is Valid
     fan2
 
 *** Keywords ***
+Connect To BMC
+    Open Connection    ${OPENBMC_HOST}    timeout=30 seconds
+    Login    ${OPENBMC_USERNAME}    ${OPENBMC_PASSWORD}
+
+BMC Execute Command
+    [Arguments]    ${cmd}
+    ${out}    ${err}    ${rc}=    Execute Command    ${cmd}
+    ...    return_stdout=True    return_stderr=True    return_rc=True
+    ...    timeout=${SSH_CMD_TIMEOUT}
+    Should Be Equal As Integers    ${rc}    0
+    ...    msg=BMC 指令失敗（rc=${rc}）：${cmd}${\n}${err}
+    RETURN    ${out}    ${err}    ${rc}
+
 Fan Reading Should Be Valid
     [Arguments]    ${fan}
     ${path}=    Set Variable    ${FAN_PATH_ROOT}/${fan}
