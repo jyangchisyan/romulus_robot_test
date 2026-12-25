@@ -1,6 +1,6 @@
 # Romulus BMC 測試
 
-本專案用 Robot Framework 驗證 Romulus BMC。它可以單獨執行 VBAT、風扇 suite，也可以先探測 BMC 狀態，再只跑被選中的本地與上游案例。
+本專案用 Robot Framework 驗證 Romulus BMC。它可以單獨執行 VBAT、風扇、溫度 suite，也可以先探測 BMC 狀態，再只跑被選中的本地與上游案例。
 
 ## 專案結構
 
@@ -12,6 +12,7 @@ romulus_robot_test/
 ├── run_selected.py           # 探測 BMC、套規則、只跑被選中的測試
 ├── romulus_vbat.robot        # VBAT IPMI 測試
 ├── romulus_fan.robot         # 風扇 D-Bus 測試（SSH + busctl）
+├── romulus_thermal.robot     # 溫度 D-Bus 測試（有溫度感測器才執行）
 └── results/                  # 本機測試輸出
     └── robot-dryrun/         # 先前加入版本庫的 dry-run 紀錄
 ```
@@ -22,9 +23,10 @@ romulus_robot_test/
 
 | 檔案或資源 | 職責 |
 | --- | --- |
-| `run_selected.py` | 探測 IPMI、SSH、Redfish 與電源狀態，依規則選測後呼叫本地與上游 Robot 案例。 |
+| `run_selected.py` | 平行探測 IPMI、SSH、Redfish，組合電源、風扇、溫度特徵後選測。 |
 | `romulus_vbat.robot` | 透過 IPMI 執行 `sensor get vbat`，檢查感測器名稱與電壓輸出格式。 |
 | `romulus_fan.robot` | 以 SSHLibrary 登入 BMC，用 `busctl` 檢查 fan0–fan2。 |
+| `romulus_thermal.robot` | 以 SSHLibrary 檢查 D-Bus 溫度物件、單位與讀值格式。 |
 | `romulus_vars.py` | 設定 BMC 位址、IPMI 模式、連接埠、cipher 與帳號；密碼從環境變數讀取。 |
 | 外部 `openbmc-test-automation` | 提供 IPMI keyword，以及連線就緒、Device ID、cipher、Manager 等上游案例。 |
 
@@ -52,9 +54,20 @@ phosphor-hwmon 讀取失敗時，會把負的 errno 寫進 `Value`。例如 `-11
 
 這支 suite 直接使用 SSHLibrary。外部 `bmc_ssh_utils.py` 在 macOS 會呼叫 GNU `ps --no-headers`，不適合在這台測試主機上使用。
 
+### 溫度
+
+`romulus_thermal.robot` 檢查 D-Bus `/xyz/openbmc_project/sensors/temperature/`：
+
+- 至少有一個溫度物件
+- 單位必須是 `DegreesC`
+- `Functional` 必須是 `true`
+- `Value` 必須能解析
+
+它只確認讀值可判定，不使用 `ServerThermalTestingCourse` 裡 65°C、每分鐘升溫等教學門檻。那些數字不能當成這台 BMC 的安全標準。
+
 ### 依 BMC 狀態選測
 
-`run_selected.py` 會先探測，再只跑符合條件的案例：
+`run_selected.py` 會先平行探測 IPMI、SSH、Redfish，再依特徵決定每個案例是執行、略過或棄答：
 
 | 條件 | 執行的測試 |
 | --- | --- |
@@ -66,10 +79,22 @@ phosphor-hwmon 讀取失敗時，會把負的 errno 寫進 `Value`。例如 `-11
 | Redfish `Managers/bmc` 可讀 | `Verify Redfish BMC Manager Properties` |
 | Redfish Manager 有 `FirmwareVersion` | `Verify Redfish BMC Firmware Version` |
 | IPMI 可讀到 `vbat` | `Romulus VBAT Is Readable Via IPMI` |
-| SSH 可登入 | `Fan Tach Sensors Are Present On D-Bus` |
+| SSH 可登入且風扇清單可讀 | `Fan Tach Sensors Are Present On D-Bus` |
 | SSH 可登入、機箱電源為 on、且 fan0–fan2 都在 | `Fan Tach Sensor Reading Is Valid` |
+| D-Bus 或 Redfish 找得到溫度感測器 | `Temperature Sensors Are Present On D-Bus` |
+| 找得到溫度感測器，且機箱電源為 on | `Temperature Sensor Reading Is Valid` |
 
-機箱電源不是 on 時，風扇讀值案例會略過，避免把關機造成的 `-110` 當成風扇故障。Manager 沒有 `FirmwareVersion` 時，版本比對也會略過。決策寫入 `results/selected-run-<UTC時間>/decision.json`，內容不含 BMC 密碼。
+選測用的特徵包括電源狀態、風扇是否存在、風扇讀值是否有效、溫度感測器數量，以及 VBAT 是否可讀。關機時風扇仍可能顯示 `Functional=true`，但 `Value` 是 `-110`，所以選測會同時看電源與讀值。
+
+效率作法：
+
+- IPMI、SSH、Redfish 同時探測
+- 先讀電源，再決定要不要取風扇與溫度讀值
+- 機箱電源為 off 時，略過風扇與溫度讀值，避免把 `-110` 當成散熱故障
+- 沒有溫度感測器時，略過溫度 suite
+- 電源未知、或 SSH 已登入但感測器清單讀不到時，該案例棄答，不硬跑
+
+Manager 沒有 `FirmwareVersion` 時，版本比對也會略過。決策寫入 `results/selected-run-<UTC時間>/decision.json`，內容不含 BMC 密碼。報告會列出判定覆蓋率：已判定案例數除以候選案例數。
 
 結束碼：
 
@@ -155,11 +180,22 @@ set +a
   romulus_fan.robot
 ```
 
+### 單獨執行溫度 suite
+
+只有 BMC 上真的有溫度感測器時才需要跑：
+
+```sh
+"$ROBOT_REPO/.venv/bin/python" -m robot \
+  --variablefile romulus_vars.py \
+  --outputdir results/thermal-run \
+  romulus_thermal.robot
+```
+
 執行後可開啟輸出目錄中的 `report.html` 查看摘要，或開啟 `log.html` 查看詳細步驟。
 
 ## 最近一次驗證
 
-2026-12-25 以 `run_selected.py` 對實驗室 BMC 執行。當時 IPMI、SSH、Redfish 都可達，VBAT 為 `1.882 V`，機箱電源為 off，Manager 沒有 `FirmwareVersion`。
+2026-12-25 以更新後的 `run_selected.py` 對實驗室 BMC 執行。當時 IPMI、SSH、Redfish 都可達，VBAT 為 `1.882 V`，機箱電源為 off，Manager 沒有 `FirmwareVersion`，D-Bus 與 Redfish 都沒有溫度感測器。探測耗時 `8.127` 秒，判定覆蓋率 `100%`。
 
 | 測試 | 結果 |
 | --- | --- |
@@ -173,5 +209,7 @@ set +a
 | `Fan Tach Sensors Are Present On D-Bus` | 通過 |
 | `Verify Redfish BMC Firmware Version` | 略過 |
 | `Fan Tach Sensor Reading Is Valid` | 略過 |
+| `Temperature Sensors Are Present On D-Bus` | 略過 |
+| `Temperature Sensor Reading Is Valid` | 略過 |
 
-這份結果只代表當時那一次執行。電源打開後應再跑一次，風扇讀值案例才會被選入。
+這份結果只代表當時那一次執行。電源打開後應再跑一次，風扇讀值案例才會被選入。若之後出現溫度感測器，溫度 suite 也會被選入。
